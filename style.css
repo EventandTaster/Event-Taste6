@@ -1,0 +1,117 @@
+// ============================================================
+//  Event-Taste — script.js (полная версия)
+//  Слайдер · появление секций · мобильное меню · активный пункт
+// ============================================================
+
+document.addEventListener('DOMContentLoaded', () => {
+
+  // ---------- 1. Слайдер на первом экране ----------
+
+  const slides = document.querySelectorAll('.hero-slide');
+  const dotsBox = document.getElementById('heroDots');
+  let current = 0;
+  let timer = null;
+
+  if (slides.length > 0 && dotsBox) {
+    slides.forEach((_, i) => {
+      const dot = document.createElement('button');
+      dot.setAttribute('aria-label', 'Слайд ' + (i + 1));
+      if (i === 0) dot.classList.add('active');
+      dot.addEventListener('click', () => {
+        show(i);
+        restartTimer();
+      });
+      dotsBox.appendChild(dot);
+    });
+
+    function show(i) {
+      slides[current].classList.remove('active');
+      dotsBox.children[current].classList.remove('active');
+
+      current = i;
+
+      slides[current].classList.add('active');
+      dotsBox.children[current].classList.add('active');
+    }
+
+    function startTimer() {
+      timer = setInterval(() => show((current + 1) % slides.length), 5000);
+    }
+    function restartTimer() {
+      clearInterval(timer);
+      startTimer();
+    }
+    startTimer();
+  }
+
+  // ---------- 2. Плавное появление секций ----------
+
+  const sections = document.querySelectorAll('.section');
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+
+    sections.forEach(section => observer.observe(section));
+  } else {
+    sections.forEach(section => section.classList.add('visible'));
+  }
+
+  // ---------- 3. Мобильное меню (бургер) ----------
+
+  const burger = document.getElementById('burger');
+  const sidebar = document.getElementById('sidebar');
+
+  if (burger && sidebar) {
+    burger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sidebar.classList.toggle('open');
+    });
+
+    sidebar.querySelectorAll('a').forEach(link =>
+      link.addEventListener('click', () => sidebar.classList.remove('open'))
+    );
+
+    document.addEventListener('click', (e) => {
+      const insideSidebar = sidebar.contains(e.target);
+      if (!insideSidebar && sidebar.classList.contains('open')) {
+        sidebar.classList.remove('open');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') sidebar.classList.remove('open');
+    });
+  }
+
+  // ---------- 4. Подсветка активного пункта меню ----------
+
+  const navLinks = document.querySelectorAll('.nav a[href^="#"]');
+  const targets = [];
+
+  navLinks.forEach(link => {
+    const section = document.querySelector(link.getAttribute('href'));
+    if (section) targets.push({ link, section });
+  });
+
+  if (targets.length > 0 && 'IntersectionObserver' in window) {
+    const navObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          navLinks.forEach(l => l.classList.remove('active'));
+          const match = targets.find(t => t.section === entry.target);
+          if (match) match.link.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-40% 0px -55% 0px' });
+
+    targets.forEach(t => navObserver.observe(t.section));
+  }
+
+});
